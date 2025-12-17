@@ -191,6 +191,19 @@ func inspectCallback(conf *Config, arg string) error {
 	return nil
 }
 
+func pokedoxCallback(conf *Config, _ string) error {
+	if len(conf.Pokemons) == 0 {
+		fmt.Println("You haven't caught any pokemons yet.")
+		return nil
+	}
+
+	for key := range conf.Pokemons {
+		fmt.Printf("\t-%v\n", key)
+	}
+
+	return nil
+}
+
 func main() {
 	var text string
 	var arg string
@@ -230,6 +243,11 @@ func main() {
 			name:        "inspect",
 			description: "Inspect a pokemon",
 			callback:    inspectCallback,
+		},
+		"pokedox": {
+			name:        "pokedox",
+			description: "List all pokemons",
+			callback:    pokedoxCallback,
 		},
 	}
 
