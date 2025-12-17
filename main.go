@@ -168,6 +168,29 @@ func catchCallback(conf *Config, arg string) error {
 	return nil
 }
 
+func inspectCallback(conf *Config, arg string) error {
+	pokemon, ok := conf.Pokemons[arg]
+	if !ok {
+		fmt.Println("you have not caught that pokemon")
+		return nil
+	}
+
+	fmt.Printf("Name: %s\n", arg)
+	fmt.Printf("Height: %v\n", pokemon.Height)
+	fmt.Printf("Weight: %v\n", pokemon.Weigth)
+	fmt.Printf("Stats:")
+	for _, stat := range pokemon.Stats {
+		fmt.Printf("\t-%v: %v\n", stat.Stat.Name, stat.BaseStat)
+	}
+
+	fmt.Println("Types:")
+	for _, t := range pokemon.Types {
+		fmt.Printf("\t-%v\n", t.Type.Name)
+	}
+
+	return nil
+}
+
 func main() {
 	var text string
 	var arg string
@@ -202,6 +225,11 @@ func main() {
 			name:        "catch",
 			description: "Catch a pokemon",
 			callback:    catchCallback,
+		},
+		"inspect": {
+			name:        "inspect",
+			description: "Inspect a pokemon",
+			callback:    inspectCallback,
 		},
 	}
 
