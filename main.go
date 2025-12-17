@@ -12,6 +12,7 @@ import (
 type Config struct {
 	Previous string
 	Next     string
+	Pokemons map[string]Pokemon
 }
 
 type cliCommand struct {
@@ -106,7 +107,8 @@ type ExploreResponse struct {
 }
 
 func exploreCallback(conf *Config, arg string) error {
-	res, err := http.Get(conf.Next + arg)
+	url := "https://pokeapi.co/api/v2/location-area/" + arg
+	res, err := http.Get(url)
 	if err != nil {
 		return err
 	}
@@ -120,6 +122,48 @@ func exploreCallback(conf *Config, arg string) error {
 	for _, encounter := range resPayload.PokemonEncounters {
 		fmt.Println(encounter.Pokemon.Name)
 	}
+
+	return nil
+}
+
+type Pokemon struct {
+	Height int `json:"height"`
+	Weigth int `json:"weight"`
+	Stats  []struct {
+		BaseStat int `json:"base_stat"`
+		Stat     struct {
+			Name string `json:"name"`
+		} `json:"stat"`
+	} `json:"stats"`
+	Types []struct {
+		Type struct {
+			Name string `json:"name"`
+		} `json:"type"`
+	} `json:"types"`
+}
+
+func catchCallback(conf *Config, arg string) error {
+	if _, ok := conf.Pokemons[arg]; ok {
+		fmt.Printf("%s already caught!\n", arg)
+		return nil
+	}
+
+	url := "https://pokeapi.co/api/v2/pokemon/" + arg
+	res, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	var resPayload Pokemon
+	if err = json.NewDecoder(res.Body).Decode(&resPayload); err != nil {
+		return err
+	}
+
+	fmt.Printf("Throwing a Pokeball at %s...\n", arg)
+	fmt.Printf("%s was caught!\n", arg)
+
+	conf.Pokemons[arg] = resPayload
 
 	return nil
 }
@@ -154,11 +198,17 @@ func main() {
 			description: "Expolore a location area",
 			callback:    exploreCallback,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Catch a pokemon",
+			callback:    catchCallback,
+		},
 	}
 
 	conf := Config{
 		Previous: "",
 		Next:     "https://pokeapi.co/api/v2/location-area/",
+		Pokemons: map[string]Pokemon{},
 	}
 
 	scanner := bufio.NewScanner(os.Stdin)
