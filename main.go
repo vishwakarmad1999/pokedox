@@ -17,16 +17,16 @@ type Config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*Config) error
+	callback    func(*Config, string) error
 }
 
-func exitCallback(conf *Config) error {
+func exitCallback(conf *Config, _ string) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func helpCallback(conf *Config) error {
+func helpCallback(conf *Config, _ string) error {
 	fmt.Println(`Welcome to the Pokedex!
 Usage:
 
@@ -45,7 +45,7 @@ type LocationArea struct {
 	Name string `json:"name"`
 }
 
-func mapCallback(conf *Config) error {
+func mapCallback(conf *Config, _ string) error {
 	if conf.Next == "" {
 		return fmt.Errorf("you are at the last page")
 	}
@@ -71,7 +71,7 @@ func mapCallback(conf *Config) error {
 	return nil
 }
 
-func mapbCallback(conf *Config) error {
+func mapbCallback(conf *Config, _ string) error {
 	if conf.Previous == "" {
 		return fmt.Errorf("you are at the first page")
 	}
@@ -97,8 +97,36 @@ func mapbCallback(conf *Config) error {
 	return nil
 }
 
+type ExploreResponse struct {
+	PokemonEncounters []struct {
+		Pokemon struct {
+			Name string `json:"name"`
+		} `json:"pokemon"`
+	} `json:"pokemon_encounters"`
+}
+
+func exploreCallback(conf *Config, arg string) error {
+	res, err := http.Get(conf.Next + arg)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+
+	var resPayload ExploreResponse
+	if err = json.NewDecoder(res.Body).Decode(&resPayload); err != nil {
+		return err
+	}
+
+	for _, encounter := range resPayload.PokemonEncounters {
+		fmt.Println(encounter.Pokemon.Name)
+	}
+
+	return nil
+}
+
 func main() {
 	var text string
+	var arg string
 
 	commands := map[string]cliCommand{
 		"exit": {
@@ -121,6 +149,11 @@ func main() {
 			description: "Gets the previous 20 location areas",
 			callback:    mapbCallback,
 		},
+		"explore": {
+			name:        "explore",
+			description: "Expolore a location area",
+			callback:    exploreCallback,
+		},
 	}
 
 	conf := Config{
@@ -133,7 +166,11 @@ func main() {
 		fmt.Print("Pokedox > ")
 
 		if scanner.Scan() {
-			text = cleanInput(scanner.Text())[0]
+			clean := cleanInput(scanner.Text())
+			text = clean[0]
+			if len(clean) > 1 {
+				arg = clean[1]
+			}
 		}
 
 		if err := scanner.Err(); err != nil {
@@ -146,7 +183,7 @@ func main() {
 			continue
 		}
 
-		err := cmd.callback(&conf)
+		err := cmd.callback(&conf, arg)
 		if err != nil {
 			log.Fatal(err)
 		}
